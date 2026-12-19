@@ -11,7 +11,14 @@
 	<groupId>io.github.pomian99</groupId>
 	<artifactId>city-aggregator</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
+	<packaging>pom</packaging>
+	<modules>
+		<module>gateway-service</module>
+		<module>city-service</module>
+		<module>weather-service</module>
+		<module>info-service</module>
+	</modules>
+	<name>city-aggregator</name>
 	<description/>
 	<url/>
 	<licenses>
