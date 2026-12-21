@@ -1,0 +1,71 @@
+package io.github.pomian99.info.service;
+
+import io.github.pomian99.info.client.WikipediaClient;
+import io.github.pomian99.info.client.dto.WikipediaResponse;
+import io.github.pomian99.info.dto.Attraction;
+import io.github.pomian99.info.mapper.AttractionMapper;
+import io.github.pomian99.info.mapper.AttractionMapperImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.net.URI;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AttractionServiceTest {
+
+	@Mock
+	private WikipediaClient wikipediaClient;
+
+	private final AttractionMapper attractionMapper = new AttractionMapperImpl();
+
+	private AttractionService attractionService;
+
+	@BeforeEach
+	void setUp() {
+		attractionService = new AttractionService(wikipediaClient, attractionMapper, "https://{lang}.wikipedia.org");
+	}
+
+	@Test
+	void callsWikipediaInRequestedLanguageWithCoordinates() {
+		attractionService.findNearby(50.06, 19.94, "en", 3);
+
+		verify(wikipediaClient).searchNearby(URI.create("https://en.wikipedia.org"), "50.06|19.94", 3);
+	}
+
+	@Test
+	void sortsPagesByDistanceIndexAndAppliesLimit() {
+		when(wikipediaClient.searchNearby(any(), anyString(), anyInt())).thenReturn(response(
+				page("Third", 1), page("First", -1), page("Second", 0)));
+
+		List<Attraction> attractions = attractionService.findNearby(50.06, 19.94, "pl", 2);
+
+		assertThat(attractions).extracting(Attraction::title).containsExactly("First", "Second");
+	}
+
+	@Test
+	void returnsEmptyListWhenNothingIsNearby() {
+		when(wikipediaClient.searchNearby(any(), anyString(), anyInt())).thenReturn(new WikipediaResponse(null));
+
+		assertThat(attractionService.findNearby(0, -140, "pl", 3)).isEmpty();
+	}
+
+	private static WikipediaResponse response(WikipediaResponse.Page... pages) {
+		return new WikipediaResponse(new WikipediaResponse.Query(List.of(pages)));
+	}
+
+	private static WikipediaResponse.Page page(String title, int index) {
+		return new WikipediaResponse.Page(title, index, "Opis", "https://pl.wikipedia.org/wiki/" + title, null);
+	}
+
+}
