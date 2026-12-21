@@ -3,6 +3,7 @@ package io.github.pomian99.info.service;
 import io.github.pomian99.info.client.WikipediaClient;
 import io.github.pomian99.info.client.dto.WikipediaResponse;
 import io.github.pomian99.info.dto.Attraction;
+import io.github.pomian99.info.exception.ExternalApiException;
 import io.github.pomian99.info.mapper.AttractionMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,9 @@ public class AttractionService {
 
 	// Wikipedia omits "query" entirely when nothing is found nearby
 	private List<WikipediaResponse.Page> pagesOf(WikipediaResponse response) {
+		if (response != null && response.error() != null) {
+			throw new ExternalApiException("Wikipedia error: " + response.error().code());
+		}
 		if (response == null || response.query() == null || response.query().pages() == null) {
 			return List.of();
 		}

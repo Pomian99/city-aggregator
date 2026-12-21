@@ -75,6 +75,16 @@ class InfoControllerIntegrationTest {
 	}
 
 	@Test
+	void returns502WhenWikipediaReportsAnError() throws Exception {
+		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/w/api.php"))
+				.willReturn(okJson("{\"error\": {\"code\": \"maxlag\", \"info\": \"Waiting for a database server\"}}")));
+
+		mockMvc.perform(get("/internal/info").param("lat", "50.06").param("lon", "19.94"))
+				.andExpect(status().isBadGateway())
+				.andExpect(jsonPath("$.detail").value("Wikipedia error: maxlag"));
+	}
+
+	@Test
 	void returns400ForInvalidLanguage() throws Exception {
 		mockMvc.perform(get("/internal/info").param("lat", "50.06").param("lon", "19.94").param("lang", "evil.com/x"))
 				.andExpect(status().isBadRequest());

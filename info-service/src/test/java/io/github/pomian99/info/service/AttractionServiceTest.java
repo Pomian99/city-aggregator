@@ -3,6 +3,7 @@ package io.github.pomian99.info.service;
 import io.github.pomian99.info.client.WikipediaClient;
 import io.github.pomian99.info.client.dto.WikipediaResponse;
 import io.github.pomian99.info.dto.Attraction;
+import io.github.pomian99.info.exception.ExternalApiException;
 import io.github.pomian99.info.mapper.AttractionMapper;
 import io.github.pomian99.info.mapper.AttractionMapperImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import java.net.URI;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -55,13 +57,23 @@ class AttractionServiceTest {
 
 	@Test
 	void returnsEmptyListWhenNothingIsNearby() {
-		when(wikipediaClient.searchNearby(any(), anyString(), anyInt())).thenReturn(new WikipediaResponse(null));
+		when(wikipediaClient.searchNearby(any(), anyString(), anyInt())).thenReturn(new WikipediaResponse(null, null));
 
 		assertThat(attractionService.findNearby(0, -140, "pl", 3)).isEmpty();
 	}
 
+	@Test
+	void throwsWhenWikipediaReportsAnError() {
+		when(wikipediaClient.searchNearby(any(), anyString(), anyInt())).thenReturn(
+				new WikipediaResponse(null, new WikipediaResponse.Error("maxlag", "Waiting for a database server")));
+
+		assertThatThrownBy(() -> attractionService.findNearby(50.06, 19.94, "pl", 3))
+				.isInstanceOf(ExternalApiException.class)
+				.hasMessage("Wikipedia error: maxlag");
+	}
+
 	private static WikipediaResponse response(WikipediaResponse.Page... pages) {
-		return new WikipediaResponse(new WikipediaResponse.Query(List.of(pages)));
+		return new WikipediaResponse(new WikipediaResponse.Query(List.of(pages)), null);
 	}
 
 	private static WikipediaResponse.Page page(String title, int index) {

@@ -4,7 +4,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
-public record WikipediaResponse(Query query) {
+/**
+ * The MediaWiki API reports errors with HTTP 200 and an {@code error} object instead of {@code query}.
+ */
+public record WikipediaResponse(Query query, Error error) {
 
 	public record Query(List<Page> pages) {
 	}
@@ -17,6 +20,9 @@ public record WikipediaResponse(Query query) {
 	}
 
 	public record Thumbnail(String source) {
+	}
+
+	public record Error(String code, String info) {
 	}
 
 }
