@@ -1,10 +1,12 @@
 package io.github.pomian99.city.controller;
 
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.EnableWireMock;
@@ -26,7 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Short waits keep the test fast; attempts and retried errors come from application.properties
 @SpringBootTest(properties = {
 		"resilience4j.retry.configs.default.wait-duration=10ms",
-		"spring.cloud.openfeign.client.config.default.read-timeout=200"
+		"spring.cloud.openfeign.client.config.default.read-timeout=200",
+		// no Nominatim limit here; CityRateLimiterIntegrationTest covers it
+		"resilience4j.ratelimiter.instances.nominatim.limit-for-period=1000"
 })
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = "nominatim.url"))
@@ -38,6 +42,15 @@ class CityRetryIntegrationTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private CacheManager cacheManager;
+
+	// Spring keeps one context (and so one cache) for many tests: start every test empty
+	@BeforeEach
+	void clearCaches() {
+		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+	}
 
 	@Test
 	void getCity_nominatimFailsTwiceThenRecovers_returnsCity() throws Exception {

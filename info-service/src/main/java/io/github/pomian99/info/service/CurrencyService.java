@@ -3,10 +3,12 @@ package io.github.pomian99.info.service;
 import feign.FeignException;
 import io.github.pomian99.info.client.ExternalApiCaller;
 import io.github.pomian99.info.client.FrankfurterClient;
+import io.github.pomian99.info.config.CacheConfig;
 import io.github.pomian99.info.dto.FxResponse;
 import io.github.pomian99.info.exception.CurrencyNotFoundException;
 import io.github.pomian99.info.mapper.FxMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.Currency;
@@ -24,6 +26,8 @@ public class CurrencyService {
 	private final FxMapper fxMapper;
 	private final ExternalApiCaller externalApiCaller;
 
+	// "PL" and "pl" are one entry
+	@Cacheable(cacheNames = CacheConfig.RATES, key = "#countryCode.toUpperCase(T(java.util.Locale).ROOT)", sync = true)
 	public FxResponse getRates(String countryCode) {
 		String currency = currencyOf(countryCode);
 		String symbols = TARGET_CURRENCIES.stream()

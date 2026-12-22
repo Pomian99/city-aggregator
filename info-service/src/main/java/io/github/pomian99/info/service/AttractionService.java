@@ -2,11 +2,13 @@ package io.github.pomian99.info.service;
 
 import io.github.pomian99.info.client.ExternalApiCaller;
 import io.github.pomian99.info.client.WikipediaClient;
+import io.github.pomian99.info.config.CacheConfig;
 import io.github.pomian99.info.client.dto.WikipediaResponse;
 import io.github.pomian99.info.dto.Attraction;
 import io.github.pomian99.info.exception.ExternalApiException;
 import io.github.pomian99.info.mapper.AttractionMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -29,6 +31,8 @@ public class AttractionService {
 		this.urlTemplate = urlTemplate;
 	}
 
+	// key: all arguments (lat, lon, lang, limit)
+	@Cacheable(cacheNames = CacheConfig.ATTRACTIONS, sync = true)
 	public List<Attraction> findNearby(double lat, double lon, String lang, int limit) {
 		URI uri = wikipediaUri(lang);
 		// the error check runs inside the call, so an error reported in the body is retried as well

@@ -1,9 +1,11 @@
 package io.github.pomian99.city.controller;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.EnableWireMock;
@@ -18,7 +20,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+// no Nominatim limit here; CityRateLimiterIntegrationTest covers it
+@SpringBootTest(properties = "resilience4j.ratelimiter.instances.nominatim.limit-for-period=1000")
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = "nominatim.url"))
 class CityControllerIntegrationTest {
@@ -36,6 +39,15 @@ class CityControllerIntegrationTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private CacheManager cacheManager;
+
+	// Spring keeps one context (and so one cache) for many tests: start every test empty
+	@BeforeEach
+	void clearCaches() {
+		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+	}
 
 	@Test
 	void returnsCityFromNominatim() throws Exception {

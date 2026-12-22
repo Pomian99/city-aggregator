@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.retry.RetryRegistry;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -31,7 +32,7 @@ class CityServiceTest {
 	private CityMapper cityMapper;
 
 	@Spy
-	private ExternalApiCaller externalApiCaller = new ExternalApiCaller(RetryRegistry.ofDefaults());
+	private ExternalApiCaller externalApiCaller = new ExternalApiCaller(RetryRegistry.ofDefaults(), RateLimiterRegistry.ofDefaults());
 
 	@InjectMocks
 	private CityService cityService;

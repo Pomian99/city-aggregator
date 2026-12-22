@@ -9,4 +9,16 @@
 	</parent>
 	<artifactId>city-service</artifactId>
 
+	<dependencies>
+		<!-- Spring Cache backed by Caffeine: keeps external API answers in memory (see config/CacheConfig) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+	</dependencies>
+
 </project>

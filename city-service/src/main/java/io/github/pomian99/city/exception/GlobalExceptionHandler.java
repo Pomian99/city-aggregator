@@ -1,5 +1,6 @@
 package io.github.pomian99.city.exception;
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -19,6 +20,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(ExternalApiException.class)
 	public ProblemDetail handleExternalApiError(ExternalApiException ex) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
+	}
+
+	// Our own limit for an external API (resilience4j.ratelimiter) was reached
+	@ExceptionHandler(RequestNotPermitted.class)
+	public ProblemDetail handleRequestLimit(RequestNotPermitted ex) {
+		log.warn(ex.getMessage());
+		return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+				"Request limit for an external API reached, try again later");
 	}
 
 	// Anything unexpected: log it in full, but do not show internals to the caller.

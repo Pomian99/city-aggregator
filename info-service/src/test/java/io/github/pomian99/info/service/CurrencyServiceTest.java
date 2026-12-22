@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
 import org.mockito.Mock;
@@ -33,7 +34,8 @@ class CurrencyServiceTest {
 	// real caller, but with a single attempt: retry itself is covered by the integration test
 	@Spy
 	private ExternalApiCaller externalApiCaller =
-			new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()));
+			new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()),
+				RateLimiterRegistry.ofDefaults());
 
 	@InjectMocks
 	private CurrencyService currencyService;
