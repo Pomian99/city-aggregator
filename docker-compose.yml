@@ -1,0 +1,76 @@
+# Whole system with one command (the first build takes a few minutes):
+#   docker compose up --build
+# Public API: http://localhost:8080/api/cities/Krakow
+# Only the gateway is published. The other services are reachable only inside this network,
+# by their service names (e.g. http://city-service:8081).
+name: city-aggregator
+
+# Shared healthcheck timing. A service counts as healthy when /actuator/health/readiness says UP.
+x-healthcheck-timing: &healthcheck-timing
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 60s
+  start_interval: 2s
+
+x-limits: &limits
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+
+services:
+  gateway-service:
+    build:
+      context: .
+      args:
+        SERVICE: gateway-service
+    <<: *limits
+    ports:
+      - "8080:8080"
+    # Maps to services.*.url in application.properties (Spring reads environment variables)
+    environment:
+      SERVICES_CITY_URL: http://city-service:8081
+      SERVICES_WEATHER_URL: http://weather-service:8082
+      SERVICES_INFO_URL: http://info-service:8083
+    # Start only once the services behind it are ready
+    depends_on:
+      city-service:
+        condition: service_healthy
+      weather-service:
+        condition: service_healthy
+      info-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health/readiness"]
+      <<: *healthcheck-timing
+
+  city-service:
+    build:
+      context: .
+      args:
+        SERVICE: city-service
+    <<: *limits
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health/readiness"]
+      <<: *healthcheck-timing
+
+  weather-service:
+    build:
+      context: .
+      args:
+        SERVICE: weather-service
+    <<: *limits
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health/readiness"]
+      <<: *healthcheck-timing
+
+  info-service:
+    build:
+      context: .
+      args:
+        SERVICE: info-service
+    <<: *limits
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health/readiness"]
+      <<: *healthcheck-timing
