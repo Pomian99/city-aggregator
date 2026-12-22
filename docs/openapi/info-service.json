@@ -1,0 +1,257 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "City Info Aggregator - info-service",
+    "description": "Internal service, called only by gateway-service. Attractions from Wikipedia and exchange rates from Frankfurter.",
+    "version": "0.1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8083",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Exchange rates",
+      "description": "Exchange rates of a country's currency (Frankfurter)"
+    },
+    {
+      "name": "Attractions",
+      "description": "Places near a point, described by Wikipedia"
+    }
+  ],
+  "paths": {
+    "/internal/info": {
+      "get": {
+        "tags": [
+          "Attractions"
+        ],
+        "summary": "Find Wikipedia articles about places near a point",
+        "description": "Searches within 10 km and returns a short description, a link and a picture when the article has one. An empty list means nothing was found. Results are cached for 24 hours.",
+        "operationId": "getInfo",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "description": "Latitude",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 90.0,
+              "minimum": -90.0
+            },
+            "example": 50.06
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "description": "Longitude",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 180.0,
+              "minimum": -180.0
+            },
+            "example": 19.94
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Wikipedia language code",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "pl",
+              "pattern": "[a-z]{2,3}"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many attractions to return",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 3,
+              "maximum": 10,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attractions found, possibly none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Attraction"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is missing or out of range",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Wikipedia failed, also after retries",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/fx": {
+      "get": {
+        "tags": [
+          "Exchange rates"
+        ],
+        "summary": "Get the exchange rates of a country's currency",
+        "description": "Rates of the country's currency against PLN, EUR and USD, without the currency itself. Rates are cached for 1 hour.",
+        "operationId": "getRates",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "description": "ISO 3166 country code",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z]{2}"
+            },
+            "example": "CZ"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rates found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "country is not a two-letter code",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Frankfurter has no rates for this country's currency",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Frankfurter failed, also after retries",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "Attraction": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "FxResponse": {
+        "type": "object",
+        "properties": {
+          "localCurrency": {
+            "type": "string"
+          },
+          "rates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

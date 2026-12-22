@@ -1,0 +1,62 @@
+@startuml request-flow
+title GET /api/cities/{city} - one request
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+
+actor Client
+participant "gateway-service" as gateway
+participant "city-service" as city
+participant "weather-service" as weather
+participant "info-service" as info
+
+Client -> gateway : GET /api/cities/Kraków
+activate gateway
+
+gateway -> city : GET /internal/city?query=Kraków
+activate city
+
+alt city found
+    city --> gateway : 200 {name, country, lat, lon}
+    deactivate city
+
+    par in parallel, each behind its own circuit breaker
+        gateway -> weather : GET /internal/weather?lat&lon&units
+        activate weather
+        weather --> gateway : 200 weather
+        deactivate weather
+    else
+        gateway -> info : GET /internal/info?lat&lon&lang&limit=3
+        activate info
+        info --> gateway : 200 attractions
+        deactivate info
+    else
+        gateway -> info : GET /internal/fx?country=PL
+        activate info
+        info --> gateway : 200 rates
+        deactivate info
+    end
+
+    alt all sections present
+        gateway --> Client : 200 {city, weather, info, fx, meta}
+    else a section failed, timed out (8 s) or its circuit is open
+        gateway --> Client : 206 {..., meta.degraded=true, meta.unavailable=[...]}
+    end
+
+else no such city
+    city --> gateway : 404
+    gateway --> Client : 404 ProblemDetail
+else city-service fails or its circuit is open
+    gateway --> Client : 503 ProblemDetail
+end
+deactivate gateway
+
+note over city, info
+  Each service caches the answers of its external API.
+  An external API answering 429 or 5xx is retried
+  (3 attempts, 300 ms then 600 ms). When all attempts fail,
+  the service answers 502 and the gateway treats it as a failure.
+end note
+
+@enduml
