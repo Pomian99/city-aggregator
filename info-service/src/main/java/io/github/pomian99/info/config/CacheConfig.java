@@ -28,7 +28,12 @@ public class CacheConfig {
 	@Bean
 	public CacheManager cacheManager(@Value("${cache.ttl.attractions}") Duration attractionsTtl,
 			@Value("${cache.ttl.rates}") Duration ratesTtl) {
-		CaffeineCacheManager cacheManager = new CaffeineCacheManager();
+		CaffeineCacheManager cacheManager = new CaffeineCacheManager() {
+			@Override
+			protected org.springframework.cache.Cache adaptCaffeineCache(String name, Cache<Object, Object> cache) {
+				return new LoggingCaffeineCache(name, cache, isAllowNullValues());
+			}
+		};
 		cacheManager.registerCustomCache(ATTRACTIONS, newCache(attractionsTtl));
 		cacheManager.registerCustomCache(RATES, newCache(ratesTtl));
 		return cacheManager;

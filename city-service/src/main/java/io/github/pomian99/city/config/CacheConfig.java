@@ -26,7 +26,12 @@ public class CacheConfig {
 
 	@Bean
 	public CacheManager cacheManager(@Value("${cache.ttl.cities}") Duration citiesTtl) {
-		CaffeineCacheManager cacheManager = new CaffeineCacheManager();
+		CaffeineCacheManager cacheManager = new CaffeineCacheManager() {
+			@Override
+			protected org.springframework.cache.Cache adaptCaffeineCache(String name, Cache<Object, Object> cache) {
+				return new LoggingCaffeineCache(name, cache, isAllowNullValues());
+			}
+		};
 		cacheManager.registerCustomCache(CITIES, newCache(citiesTtl));
 		return cacheManager;
 	}

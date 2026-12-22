@@ -7,6 +7,7 @@ import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.function.Supplier;
@@ -19,6 +20,7 @@ import java.util.function.Supplier;
  * A 404 is an answer ("nothing found") and passes through unchanged; any other failure that is
  * still there after the last attempt becomes an {@link ExternalApiException} (502).
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ExternalApiCaller {
@@ -32,15 +34,23 @@ public class ExternalApiCaller {
 				.map(limiter -> RateLimiter.decorateSupplier(limiter, request))
 				.orElse(request);
 		Retry retry = retryRegistry.retry(api);
+		long start = System.nanoTime();
 		try {
-			return Retry.decorateSupplier(retry, limited).get();
+			T result = Retry.decorateSupplier(retry, limited).get();
+			log.debug("{} answered in {} ms", api, millisSince(start));
+			return result;
 		}
 		catch (FeignException.NotFound ex) {
+			log.debug("{} answered 404 Not Found in {} ms", api, millisSince(start));
 			throw ex;
 		}
 		catch (FeignException ex) {
 			throw new ExternalApiException(describe(api, ex), ex);
 		}
+	}
+
+	private static long millisSince(long start) {
+		return (System.nanoTime() - start) / 1_000_000;
 	}
 
 	// Feign reports network errors (connection refused, timeout) with status -1

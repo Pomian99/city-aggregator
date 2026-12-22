@@ -24,6 +24,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Supplier;
 
+import static io.github.pomian99.gateway.config.MdcPropagation.withMdc;
+
 @Slf4j
 @Service
 public class CityAggregatorService {
@@ -59,7 +61,14 @@ public class CityAggregatorService {
 				callAsync("fx", () -> infoClient.getRates(city.country()));
 		CompletableFuture.allOf(weather, info, fx).join();
 
-		return assemble(city, weather.join(), info.join(), fx.join(), requestedAt);
+		CityAggregateResponse response = assemble(city, weather.join(), info.join(), fx.join(), requestedAt);
+		if (response.meta().degraded()) {
+			log.warn("Partial response for {}: unavailable {}", city.name(), response.meta().unavailable());
+		}
+		else {
+			log.info("Full response for {} ({}) from {}", city.name(), city.country(), response.meta().sources());
+		}
+		return response;
 	}
 
 	/**
@@ -67,7 +76,7 @@ public class CityAggregatorService {
 	 */
 	private CityDto findCity(String cityName) {
 		return circuitBreakerFactory.create("city").run(
-				() -> cityClient.getCity(cityName),
+				withMdc(() -> cityClient.getCity(cityName)),
 				throwable -> {
 					if (unwrap(throwable) instanceof FeignException.NotFound) {
 						throw new CityNotFoundException(cityName);
@@ -78,9 +87,10 @@ public class CityAggregatorService {
 	}
 
 	private <T> CompletableFuture<SourceResult<T>> callAsync(String section, Supplier<T> call) {
-		return CompletableFuture.supplyAsync(() -> circuitBreakerFactory.create(section).run(
-				() -> SourceResult.ok(call.get()),
-				throwable -> fallback(section, throwable)), executor);
+		// withMdc twice: the task runs on a virtual thread, the call itself on the circuit breaker's thread
+		return CompletableFuture.supplyAsync(withMdc(() -> circuitBreakerFactory.create(section).run(
+				withMdc(() -> SourceResult.ok(call.get())),
+				throwable -> fallback(section, throwable))), executor);
 	}
 
 	private <T> SourceResult<T> fallback(String section, Throwable throwable) {
