@@ -1,6 +1,7 @@
 package io.github.pomian99.info.service;
 
 import feign.FeignException;
+import io.github.pomian99.info.client.ExternalApiCaller;
 import io.github.pomian99.info.client.FrankfurterClient;
 import io.github.pomian99.info.exception.CurrencyNotFoundException;
 import io.github.pomian99.info.mapper.FxMapper;
@@ -9,7 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
+import io.github.resilience4j.retry.RetryConfig;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +29,11 @@ class CurrencyServiceTest {
 
 	@Mock
 	private FxMapper fxMapper;
+
+	// real caller, but with a single attempt: retry itself is covered by the integration test
+	@Spy
+	private ExternalApiCaller externalApiCaller =
+			new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()));
 
 	@InjectMocks
 	private CurrencyService currencyService;

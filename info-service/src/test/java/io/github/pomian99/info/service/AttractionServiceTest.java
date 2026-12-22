@@ -1,11 +1,14 @@
 package io.github.pomian99.info.service;
 
+import io.github.pomian99.info.client.ExternalApiCaller;
 import io.github.pomian99.info.client.WikipediaClient;
 import io.github.pomian99.info.client.dto.WikipediaResponse;
 import io.github.pomian99.info.dto.Attraction;
 import io.github.pomian99.info.exception.ExternalApiException;
 import io.github.pomian99.info.mapper.AttractionMapper;
 import io.github.pomian99.info.mapper.AttractionMapperImpl;
+import io.github.resilience4j.retry.RetryConfig;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +38,10 @@ class AttractionServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		attractionService = new AttractionService(wikipediaClient, attractionMapper, "https://{lang}.wikipedia.org");
+		// single attempt: retry itself is covered by the integration test
+		ExternalApiCaller noRetry = new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()));
+		attractionService = new AttractionService(wikipediaClient, attractionMapper, noRetry,
+				"https://{lang}.wikipedia.org");
 	}
 
 	@Test

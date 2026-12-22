@@ -1,5 +1,6 @@
 package io.github.pomian99.weather.service;
 
+import io.github.pomian99.weather.client.ExternalApiCaller;
 import io.github.pomian99.weather.client.OpenMeteoClient;
 import io.github.pomian99.weather.client.dto.OpenMeteoForecast;
 import io.github.pomian99.weather.dto.WeatherCondition;
@@ -10,7 +11,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
+import io.github.resilience4j.retry.RetryConfig;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -27,6 +31,11 @@ class WeatherServiceTest {
 
 	@Mock
 	private WeatherMapper weatherMapper;
+
+	// real caller, but with a single attempt: retry itself is covered by the integration test
+	@Spy
+	private ExternalApiCaller externalApiCaller =
+			new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()));
 
 	@InjectMocks
 	private WeatherService weatherService;

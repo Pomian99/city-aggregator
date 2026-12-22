@@ -1,5 +1,6 @@
 package io.github.pomian99.weather.service;
 
+import io.github.pomian99.weather.client.ExternalApiCaller;
 import io.github.pomian99.weather.client.OpenMeteoClient;
 import io.github.pomian99.weather.dto.WeatherResponse;
 import io.github.pomian99.weather.mapper.WeatherMapper;
@@ -12,9 +13,12 @@ public class WeatherService {
 
 	private final OpenMeteoClient openMeteoClient;
 	private final WeatherMapper weatherMapper;
+	private final ExternalApiCaller externalApiCaller;
 
 	public WeatherResponse getWeather(double lat, double lon, String units) {
-		return weatherMapper.toResponse(openMeteoClient.getForecast(lat, lon, toTemperatureUnit(units)));
+		String temperatureUnit = toTemperatureUnit(units);
+		return weatherMapper.toResponse(
+				externalApiCaller.call("open-meteo", () -> openMeteoClient.getForecast(lat, lon, temperatureUnit)));
 	}
 
 	private String toTemperatureUnit(String units) {

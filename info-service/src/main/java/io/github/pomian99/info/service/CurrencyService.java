@@ -1,6 +1,7 @@
 package io.github.pomian99.info.service;
 
 import feign.FeignException;
+import io.github.pomian99.info.client.ExternalApiCaller;
 import io.github.pomian99.info.client.FrankfurterClient;
 import io.github.pomian99.info.dto.FxResponse;
 import io.github.pomian99.info.exception.CurrencyNotFoundException;
@@ -21,6 +22,7 @@ public class CurrencyService {
 
 	private final FrankfurterClient frankfurterClient;
 	private final FxMapper fxMapper;
+	private final ExternalApiCaller externalApiCaller;
 
 	public FxResponse getRates(String countryCode) {
 		String currency = currencyOf(countryCode);
@@ -28,7 +30,8 @@ public class CurrencyService {
 				.filter(target -> !target.equals(currency))
 				.collect(Collectors.joining(","));
 		try {
-			return fxMapper.toResponse(frankfurterClient.latest(currency, symbols));
+			return fxMapper.toResponse(
+					externalApiCaller.call("frankfurter", () -> frankfurterClient.latest(currency, symbols)));
 		}
 		catch (FeignException.NotFound ex) {
 			// Frankfurter only knows ~30 currencies (ECB reference rates)

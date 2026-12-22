@@ -1,5 +1,6 @@
 package io.github.pomian99.city.service;
 
+import io.github.pomian99.city.client.ExternalApiCaller;
 import io.github.pomian99.city.client.NominatimClient;
 import io.github.pomian99.city.client.dto.NominatimPlace;
 import io.github.pomian99.city.dto.CityResponse;
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -26,6 +29,9 @@ class CityServiceTest {
 
 	@Mock
 	private CityMapper cityMapper;
+
+	@Spy
+	private ExternalApiCaller externalApiCaller = new ExternalApiCaller(RetryRegistry.ofDefaults());
 
 	@InjectMocks
 	private CityService cityService;
