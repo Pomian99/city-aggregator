@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// no Nominatim limit here; CityRateLimiterIntegrationTest covers it
 @SpringBootTest(properties = "resilience4j.ratelimiter.instances.nominatim.limit-for-period=1000")
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = "nominatim.url"))
@@ -43,7 +42,6 @@ class CityControllerIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());

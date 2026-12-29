@@ -12,14 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.function.Supplier;
 
-/**
- * Calls an external API with retry (settings: resilience4j.retry.* in application.properties).
- * If a rate limiter is configured for the API (resilience4j.ratelimiter.instances.<api>), every
- * attempt, retries included, waits for its turn; a request that waits too long is refused with
- * RequestNotPermitted (503) and is not retried.
- * A 404 is an answer ("nothing found") and passes through unchanged; any other failure that is
- * still there after the last attempt becomes an {@link ExternalApiException} (502).
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -29,7 +21,6 @@ public class ExternalApiCaller {
 	private final RateLimiterRegistry rateLimiterRegistry;
 
 	public <T> T call(String api, Supplier<T> request) {
-		// find() only returns limiters declared in properties; other APIs are not limited
 		Supplier<T> limited = rateLimiterRegistry.find(api)
 				.map(limiter -> RateLimiter.decorateSupplier(limiter, request))
 				.orElse(request);
@@ -53,11 +44,14 @@ public class ExternalApiCaller {
 		return (System.nanoTime() - start) / 1_000_000;
 	}
 
-	// Feign reports network errors (connection refused, timeout) with status -1
 	private static String describe(String api, FeignException ex) {
-		return ex.status() < 0
+		return isNetworkError(ex)
 				? api + " is unreachable"
 				: api + " request failed with status " + ex.status();
+	}
+
+	private static boolean isNetworkError(FeignException ex) {
+		return ex.status() < 0;
 	}
 
 }

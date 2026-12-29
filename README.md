@@ -297,8 +297,7 @@ both policies ask.
 | Cache (Caffeine) | city, weather, info | cities 24 h, forecasts 10 min, attractions 24 h, rates 1 h. Concurrent requests for the same key make one external call |
 | Timeouts | all Feign clients | connect 2 s; read 2 s in the services, 8 s in the gateway (it waits for the services' retries) |
 
-The settings live in each service's `application.properties`, next to comments explaining the
-numbers.
+The settings live in each service's `application.properties`.
 
 ## Observability
 

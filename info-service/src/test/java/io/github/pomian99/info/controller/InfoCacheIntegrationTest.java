@@ -20,9 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * One WireMock server plays both Wikipedia and Frankfurter (their paths do not overlap).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = {"wikipedia.url-template", "frankfurter.url"}))

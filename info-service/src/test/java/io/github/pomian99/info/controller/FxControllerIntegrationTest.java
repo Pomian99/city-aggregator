@@ -31,7 +31,6 @@ class FxControllerIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
@@ -39,7 +38,6 @@ class FxControllerIntegrationTest {
 
 	@Test
 	void returnsRatesOfLocalCurrency() throws Exception {
-		// havingExactly: "to" must arrive as ONE value "EUR,USD", not split into to=EUR&to=USD
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/v1/latest"))
 				.withQueryParam("from", equalTo("PLN"))
 				.withQueryParam("to", havingExactly("EUR,USD"))

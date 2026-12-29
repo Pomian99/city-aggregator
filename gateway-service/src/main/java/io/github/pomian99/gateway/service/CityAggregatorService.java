@@ -52,7 +52,6 @@ public class CityAggregatorService {
 		Instant requestedAt = Instant.now();
 		CityDto city = findCity(cityName);
 
-		// The other sections only need the coordinates, so they run in parallel
 		CompletableFuture<SourceResult<WeatherDto>> weather =
 				callAsync("weather", () -> weatherClient.getWeather(city.lat(), city.lon(), units));
 		CompletableFuture<SourceResult<List<AttractionDto>>> info =
@@ -71,9 +70,6 @@ public class CityAggregatorService {
 		return response;
 	}
 
-	/**
-	 * Without the city there is nothing to aggregate, so a failure here fails the whole request.
-	 */
 	private CityDto findCity(String cityName) {
 		return circuitBreakerFactory.create("city").run(
 				withMdc(() -> cityClient.getCity(cityName)),
@@ -87,7 +83,7 @@ public class CityAggregatorService {
 	}
 
 	private <T> CompletableFuture<SourceResult<T>> callAsync(String section, Supplier<T> call) {
-		// withMdc twice: the task runs on a virtual thread, the call itself on the circuit breaker's thread
+		// withMdc twice: supplyAsync and the circuit breaker each switch to another thread
 		return CompletableFuture.supplyAsync(withMdc(() -> circuitBreakerFactory.create(section).run(
 				withMdc(() -> SourceResult.ok(call.get())),
 				throwable -> fallback(section, throwable))), executor);
@@ -96,7 +92,7 @@ public class CityAggregatorService {
 	private <T> SourceResult<T> fallback(String section, Throwable throwable) {
 		if (unwrap(throwable) instanceof FeignException.NotFound) {
 			log.info("{}: no data", section);
-			return SourceResult.empty();
+			return SourceResult.noData();
 		}
 		log.warn("{} unavailable, returning partial response: {}", section, throwable.toString());
 		return SourceResult.failed();

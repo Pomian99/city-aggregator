@@ -11,10 +11,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
-/**
- * In-memory caches for external API answers, each with its own time to live (cache.ttl.* in
- * application.properties). Errors are never cached: only a successful answer is stored.
- */
 @Configuration
 @EnableCaching
 public class CacheConfig {
@@ -22,8 +18,7 @@ public class CacheConfig {
 	public static final String ATTRACTIONS = "attractions";
 	public static final String RATES = "rates";
 
-	// Upper bound per cache, so memory stays bounded however many different requests arrive
-	private static final int MAX_ENTRIES = 1_000;
+	private static final int MAX_ENTRIES_PER_CACHE = 1_000;
 
 	@Bean
 	public CacheManager cacheManager(@Value("${cache.ttl.attractions}") Duration attractionsTtl,
@@ -39,11 +34,10 @@ public class CacheConfig {
 		return cacheManager;
 	}
 
-	// recordStats() feeds hit and miss counts to the cache.gets metric in /actuator/metrics
 	private static Cache<Object, Object> newCache(Duration ttl) {
 		return Caffeine.newBuilder()
 				.expireAfterWrite(ttl)
-				.maximumSize(MAX_ENTRIES)
+				.maximumSize(MAX_ENTRIES_PER_CACHE)
 				.recordStats()
 				.build();
 	}

@@ -22,15 +22,12 @@ public interface WeatherMapper {
 	@Mapping(target = "forecastHours", source = "hourly")
 	WeatherResponse toResponse(OpenMeteoForecast forecast);
 
-	// Explicit qualifier: without it MapStruct would use its built-in ordinal conversion (values()[code])
+	// Without the qualifier MapStruct would convert the code by enum ordinal
 	@Named("toCondition")
 	default WeatherCondition toCondition(int weatherCode) {
 		return WeatherCondition.fromCode(weatherCode);
 	}
 
-	/**
-	 * Open-Meteo returns times and temperatures as two parallel lists; times are UTC without an offset.
-	 */
 	default List<HourlyTemperature> toForecastHours(OpenMeteoForecast.Hourly hourly) {
 		if (hourly == null || hourly.time() == null || hourly.temperature() == null) {
 			return List.of();

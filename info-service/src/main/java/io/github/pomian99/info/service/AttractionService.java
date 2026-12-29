@@ -31,11 +31,9 @@ public class AttractionService {
 		this.urlTemplate = urlTemplate;
 	}
 
-	// key: all arguments (lat, lon, lang, limit)
 	@Cacheable(cacheNames = CacheConfig.ATTRACTIONS, sync = true)
 	public List<Attraction> findNearby(double lat, double lon, String lang, int limit) {
 		URI uri = wikipediaUri(lang);
-		// the error check runs inside the call, so an error reported in the body is retried as well
 		WikipediaResponse response = externalApiCaller.call("wikipedia",
 				() -> requireNoError(wikipediaClient.searchNearby(uri, lat + "|" + lon, limit)));
 		return pagesOf(response).stream()
@@ -56,7 +54,6 @@ public class AttractionService {
 		return response;
 	}
 
-	// Wikipedia omits "query" entirely when nothing is found nearby
 	private List<WikipediaResponse.Page> pagesOf(WikipediaResponse response) {
 		if (response == null || response.query() == null || response.query().pages() == null) {
 			return List.of();

@@ -9,10 +9,6 @@ import java.util.concurrent.Executors;
 @Configuration
 public class AggregationConfig {
 
-	/**
-	 * Runs the weather, info and fx calls in parallel. Virtual threads are cheap,
-	 * so a new one per call is fine for blocking HTTP calls.
-	 */
 	@Bean(destroyMethod = "close")
 	public ExecutorService aggregationExecutor() {
 		return Executors.newVirtualThreadPerTaskExecutor();

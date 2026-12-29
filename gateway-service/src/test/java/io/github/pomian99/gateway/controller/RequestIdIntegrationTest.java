@@ -20,10 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * The request id must reach every internal service, also the three called in parallel on
- * other threads (see MdcPropagation).
- */
 @SpringBootTest(properties = "resilience4j.timelimiter.configs.default.timeout-duration=1s")
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = {"services.city.url", "services.weather.url", "services.info.url"}))

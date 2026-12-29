@@ -8,11 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "frankfurter", url = "${frankfurter.url}")
 public interface FrankfurterClient {
 
-	/**
-	 * {@code symbols} is a comma-separated list, e.g. "EUR,USD". It must stay a method argument:
-	 * Feign splits commas in fixed {@code params} into repeated parameters (to=EUR&to=USD),
-	 * and Frankfurter then silently uses only the last one.
-	 */
+	// symbols ("EUR,USD") must stay an argument: Feign splits commas in fixed params
 	@GetMapping("/v1/latest")
 	FrankfurterRates latest(@RequestParam("from") String base, @RequestParam("to") String symbols);
 

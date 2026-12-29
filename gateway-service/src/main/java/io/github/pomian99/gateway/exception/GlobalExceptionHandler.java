@@ -21,8 +21,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
 	}
 
-	// Anything unexpected: log it in full, but do not show internals to the caller.
-	// Spring's own errors (validation, missing parameter...) are handled by the base class as 400s.
 	@ExceptionHandler(Exception.class)
 	public ProblemDetail handleUnknown(Exception ex) {
 		log.error("Unhandled exception", ex);

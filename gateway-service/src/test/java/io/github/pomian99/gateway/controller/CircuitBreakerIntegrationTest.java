@@ -18,9 +18,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Separate class (and Spring context), so the opened circuit does not leak into other tests.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = {"services.city.url", "services.weather.url", "services.info.url"}))
@@ -40,7 +37,6 @@ class CircuitBreakerIntegrationTest {
 			mockMvc.perform(get("/api/cities/Krakow")).andExpect(status().isPartialContent());
 		}
 
-		// minimum-number-of-calls=5 with 100% failures opens the circuit; later requests skip the call
 		verify(exactly(5), getRequestedFor(urlPathEqualTo("/internal/weather")));
 	}
 

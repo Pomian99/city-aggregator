@@ -44,7 +44,6 @@ class WeatherControllerIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
@@ -64,7 +63,6 @@ class WeatherControllerIntegrationTest {
 				.andExpect(jsonPath("$.forecastHours[0].t").value("2026-12-21T08:00:00Z"))
 				.andExpect(jsonPath("$.forecastHours[0].temp").value(8.5));
 
-		// Feign splits comma-separated values into repeated query parameters
 		verify(getRequestedFor(urlPathEqualTo("/v1/forecast"))
 				.withQueryParam("latitude", equalTo("50.06"))
 				.withQueryParam("longitude", equalTo("19.94"))

@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// The URL template has no {lang} here, so every language goes to the same WireMock server
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = "wikipedia.url-template"))
@@ -47,7 +46,6 @@ class InfoControllerIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());

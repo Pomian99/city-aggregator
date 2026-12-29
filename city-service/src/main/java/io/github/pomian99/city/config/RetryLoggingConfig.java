@@ -9,9 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Logs every retry, so a slow response can be traced back to the attempts behind it.
- */
 @Slf4j
 @Configuration
 public class RetryLoggingConfig {

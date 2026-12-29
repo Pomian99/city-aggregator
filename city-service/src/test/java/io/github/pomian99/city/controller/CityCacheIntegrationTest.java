@@ -22,7 +22,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// no Nominatim limit here; CityRateLimiterIntegrationTest covers it
 @SpringBootTest(properties = "resilience4j.ratelimiter.instances.nominatim.limit-for-period=1000")
 @AutoConfigureMockMvc
 @EnableWireMock(@ConfigureWireMock(baseUrlProperties = "nominatim.url"))
@@ -49,7 +48,7 @@ class CityCacheIntegrationTest {
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/search"))
 				.willReturn(okJson(KRAKOW)));
 
-		// when / then: the second query differs only in case and spaces
+		// when / then
 		mockMvc.perform(get("/internal/city").param("query", "Krakow"))
 				.andExpect(status().isOk());
 		mockMvc.perform(get("/internal/city").param("query", "  KRAKOW "))
@@ -72,7 +71,7 @@ class CityCacheIntegrationTest {
 
 	@Test
 	void getCity_failedCall_isNotCached() throws Exception {
-		// given: the first call fails (403 is not retried), the next one succeeds
+		// given
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/search"))
 				.inScenario("failure").whenScenarioStateIs(Scenario.STARTED)
 				.willReturn(forbidden()).willSetStateTo("fixed"));

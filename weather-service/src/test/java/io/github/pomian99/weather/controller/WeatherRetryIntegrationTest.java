@@ -39,7 +39,6 @@ class WeatherRetryIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
@@ -47,7 +46,7 @@ class WeatherRetryIntegrationTest {
 
 	@Test
 	void getWeather_openMeteoFailsOnceThenRecovers_returnsWeather() throws Exception {
-		// given: 500, then 200
+		// given
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/v1/forecast"))
 				.inScenario("recovery").whenScenarioStateIs(Scenario.STARTED)
 				.willReturn(serverError()).willSetStateTo("recovered"));

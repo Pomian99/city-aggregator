@@ -25,11 +25,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Short waits keep the test fast; attempts and retried errors come from application.properties
 @SpringBootTest(properties = {
 		"resilience4j.retry.configs.default.wait-duration=10ms",
 		"spring.cloud.openfeign.client.config.default.read-timeout=200",
-		// no Nominatim limit here; CityRateLimiterIntegrationTest covers it
 		"resilience4j.ratelimiter.instances.nominatim.limit-for-period=1000"
 })
 @AutoConfigureMockMvc
@@ -46,7 +44,6 @@ class CityRetryIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
@@ -54,7 +51,7 @@ class CityRetryIntegrationTest {
 
 	@Test
 	void getCity_nominatimFailsTwiceThenRecovers_returnsCity() throws Exception {
-		// given: 503, 503, then 200 (a WireMock scenario moves to the next state on each request)
+		// given
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/search"))
 				.inScenario("recovery").whenScenarioStateIs(Scenario.STARTED)
 				.willReturn(serviceUnavailable()).willSetStateTo("second"));
@@ -95,7 +92,6 @@ class CityRetryIntegrationTest {
 
 	@Test
 	void getCity_nominatimTooSlow_retriesThenReturnsBadGateway() throws Exception {
-		// a read timeout is a network error (RetryableException), retried like a 5xx
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/search"))
 				.willReturn(okJson(KRAKOW).withFixedDelay(500)));
 
@@ -107,7 +103,6 @@ class CityRetryIntegrationTest {
 
 	@Test
 	void getCity_nominatimForbids_doesNotRetry() throws Exception {
-		// 403 (e.g. missing User-Agent) would fail the same way again
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/search"))
 				.willReturn(forbidden()));
 

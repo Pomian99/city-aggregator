@@ -1,4 +1,3 @@
-# Only sources go into the build; jars are built inside the image
 **/target
 .git
 .idea

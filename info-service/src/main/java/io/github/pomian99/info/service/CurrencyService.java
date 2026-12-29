@@ -26,7 +26,6 @@ public class CurrencyService {
 	private final FxMapper fxMapper;
 	private final ExternalApiCaller externalApiCaller;
 
-	// "PL" and "pl" are one entry
 	@Cacheable(cacheNames = CacheConfig.RATES, key = "#countryCode.toUpperCase(T(java.util.Locale).ROOT)", sync = true)
 	public FxResponse getRates(String countryCode) {
 		String currency = currencyOf(countryCode);
@@ -38,7 +37,6 @@ public class CurrencyService {
 					externalApiCaller.call("frankfurter", () -> frankfurterClient.latest(currency, symbols)));
 		}
 		catch (FeignException.NotFound ex) {
-			// Frankfurter only knows ~30 currencies (ECB reference rates)
 			throw new CurrencyNotFoundException("Exchange rates not available for currency: " + currency);
 		}
 	}
@@ -51,7 +49,6 @@ public class CurrencyService {
 		catch (IllegalArgumentException ex) {
 			throw new CurrencyNotFoundException("Unknown country: " + countryCode);
 		}
-		// e.g. Antarctica (AQ) has no currency
 		if (currency == null) {
 			throw new CurrencyNotFoundException("No currency for country: " + countryCode);
 		}

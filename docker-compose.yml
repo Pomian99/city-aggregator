@@ -1,11 +1,5 @@
-# Whole system with one command (the first build takes a few minutes):
-#   docker compose up --build
-# Public API: http://localhost:8080/api/cities/Krakow
-# Only the gateway is published. The other services are reachable only inside this network,
-# by their service names (e.g. http://city-service:8081).
 name: city-aggregator
 
-# Shared healthcheck timing. A service counts as healthy when /actuator/health/readiness says UP.
 x-healthcheck-timing: &healthcheck-timing
   interval: 10s
   timeout: 3s
@@ -28,12 +22,10 @@ services:
     <<: *limits
     ports:
       - "8080:8080"
-    # Maps to services.*.url in application.properties (Spring reads environment variables)
     environment:
       SERVICES_CITY_URL: http://city-service:8081
       SERVICES_WEATHER_URL: http://weather-service:8082
       SERVICES_INFO_URL: http://info-service:8083
-    # Start only once the services behind it are ready
     depends_on:
       city-service:
         condition: service_healthy

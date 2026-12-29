@@ -39,7 +39,6 @@ class AttractionServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		// single attempt: retry itself is covered by the integration test
 		ExternalApiCaller noRetry = new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()),
 				RateLimiterRegistry.ofDefaults());
 		attractionService = new AttractionService(wikipediaClient, attractionMapper, noRetry,

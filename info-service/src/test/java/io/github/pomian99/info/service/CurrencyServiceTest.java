@@ -31,7 +31,6 @@ class CurrencyServiceTest {
 	@Mock
 	private FxMapper fxMapper;
 
-	// real caller, but with a single attempt: retry itself is covered by the integration test
 	@Spy
 	private ExternalApiCaller externalApiCaller =
 			new ExternalApiCaller(RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build()),

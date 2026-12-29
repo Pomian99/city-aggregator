@@ -17,7 +17,6 @@ public class WeatherService {
 	private final WeatherMapper weatherMapper;
 	private final ExternalApiCaller externalApiCaller;
 
-	// key: all arguments (lat, lon, units)
 	@Cacheable(cacheNames = CacheConfig.FORECASTS, sync = true)
 	public WeatherResponse getWeather(double lat, double lon, String units) {
 		String temperatureUnit = toTemperatureUnit(units);

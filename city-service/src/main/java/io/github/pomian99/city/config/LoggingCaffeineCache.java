@@ -6,10 +6,6 @@ import org.springframework.cache.caffeine.CaffeineCache;
 
 import java.util.concurrent.Callable;
 
-/**
- * Caffeine cache that logs whether an answer came from the cache or had to be loaded.
- * {@code @Cacheable(sync = true)} always goes through {@link #get(Object, Callable)}.
- */
 @Slf4j
 class LoggingCaffeineCache extends CaffeineCache {
 

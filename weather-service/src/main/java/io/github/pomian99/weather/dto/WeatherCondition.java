@@ -1,8 +1,5 @@
 package io.github.pomian99.weather.dto;
 
-/**
- * Simplified weather condition based on WMO weather interpretation codes.
- */
 public enum WeatherCondition {
 
 	CLEAR,

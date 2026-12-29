@@ -9,10 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Logs when a circuit breaker changes state, e.g. CLOSED -> OPEN: from then on the section is
- * skipped without calling its service, which explains a burst of partial responses.
- */
 @Slf4j
 @Configuration
 public class CircuitBreakerLoggingConfig {

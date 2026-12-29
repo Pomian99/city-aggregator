@@ -23,9 +23,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * One WireMock server plays both Wikipedia and Frankfurter (their paths do not overlap).
- */
 @SpringBootTest(properties = {
 		"resilience4j.retry.configs.default.wait-duration=10ms",
 		"resilience4j.retry.instances.wikipedia.wait-duration=10ms"
@@ -49,7 +46,6 @@ class InfoRetryIntegrationTest {
 	@Autowired
 	private CacheManager cacheManager;
 
-	// Spring keeps one context (and so one cache) for many tests: start every test empty
 	@BeforeEach
 	void clearCaches() {
 		cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
@@ -57,7 +53,7 @@ class InfoRetryIntegrationTest {
 
 	@Test
 	void getInfo_wikipediaReportsMaxlagOnceThenRecovers_returnsAttractions() throws Exception {
-		// given: the error arrives with HTTP 200 and an error object, then the real answer
+		// given
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/w/api.php"))
 				.inScenario("maxlag").whenScenarioStateIs(Scenario.STARTED)
 				.willReturn(okJson(MAXLAG)).willSetStateTo("recovered"));
@@ -96,7 +92,6 @@ class InfoRetryIntegrationTest {
 
 	@Test
 	void getRates_unsupportedCurrency_isNotRetried() throws Exception {
-		// 404 means "no rates for this currency": an answer, not a failure
 		stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/v1/latest"))
 				.willReturn(notFound()));
 

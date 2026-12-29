@@ -5,11 +5,6 @@ import org.slf4j.MDC;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * MDC (and so the request id) belongs to one thread. The gateway calls the services on other
- * threads: its virtual threads and the circuit breaker's thread pool. A task wrapped here
- * takes the MDC of the thread that created it and restores the previous one when done.
- */
 public final class MdcPropagation {
 
 	private MdcPropagation() {

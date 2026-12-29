@@ -59,7 +59,7 @@ public class InfoController {
 			@RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
 			@Parameter(description = "Longitude", example = "19.94")
 			@RequestParam @DecimalMin("-180") @DecimalMax("180") double lon,
-			// lang becomes part of the Wikipedia host name, so only plain language codes are allowed
+			// lang becomes part of the Wikipedia host name
 			@Parameter(description = "Wikipedia language code")
 			@RequestParam(defaultValue = "pl") @Pattern(regexp = "[a-z]{2,3}") String lang,
 			@Parameter(description = "How many attractions to return")

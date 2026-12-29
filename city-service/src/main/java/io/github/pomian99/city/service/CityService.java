@@ -21,8 +21,6 @@ public class CityService {
 	private final CityMapper cityMapper;
 	private final ExternalApiCaller externalApiCaller;
 
-	// "Krakow" and " krakow " are one entry. sync: concurrent requests for the same city wait
-	// for one call to Nominatim instead of each making their own.
 	@Cacheable(cacheNames = CacheConfig.CITIES, key = "#query.strip().toLowerCase(T(java.util.Locale).ROOT)", sync = true)
 	public CityResponse findCity(String query) {
 		List<NominatimPlace> city = externalApiCaller.call("nominatim", () -> nominatimClient.search(query.strip()));

@@ -15,12 +15,6 @@ import java.io.IOException;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * Gives every request an id, shown in each log line (MDC, see logging.pattern.correlation) and
- * returned in the X-Request-Id header. An id that comes with the request is kept: the gateway
- * passes its id on, so one request can be followed through all services.
- * At the end it logs one line per request: method, path, status and time.
- */
 @Slf4j
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -29,8 +23,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
 	public static final String HEADER = "X-Request-Id";
 	public static final String MDC_KEY = "requestId";
 
-	// Ids from outside are taken only if short and plain: anything else could forge log lines
-	private static final Pattern VALID_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
+	private static final Pattern LOG_SAFE_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -49,7 +42,6 @@ public class RequestIdFilter extends OncePerRequestFilter {
 		}
 	}
 
-	// Health checks come every few seconds (Docker) and would drown the useful lines
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		return request.getRequestURI().startsWith("/actuator");
@@ -57,7 +49,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
 
 	private static String requestIdOf(HttpServletRequest request) {
 		String incoming = request.getHeader(HEADER);
-		if (incoming != null && VALID_ID.matcher(incoming).matches()) {
+		if (incoming != null && LOG_SAFE_ID.matcher(incoming).matches()) {
 			return incoming;
 		}
 		return UUID.randomUUID().toString().substring(0, 8);
