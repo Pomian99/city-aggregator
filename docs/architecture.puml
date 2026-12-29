@@ -1,0 +1,43 @@
+@startuml architecture
+title City Info Aggregator - components
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor Client
+
+node "docker compose (network city-aggregator_default)" {
+    component "gateway-service :8080 (published)\n----\nGET /api/cities/{city}?lang&units\n----\nCircuit breaker + time limiter (8 s)\nper section: city, weather, info, fx\nPartial response 206 on failure" as gateway
+
+    component "city-service :8081\n----\nGET /internal/city?query\n----\nCache: cities 24 h\nRate limiter: 1 request/s\nRetry: 3 attempts, backoff 300 ms x2" as city
+
+    component "weather-service :8082\n----\nGET /internal/weather?lat&lon&units\n----\nCache: forecasts 10 min\nRetry: 3 attempts, backoff 300 ms x2" as weather
+
+    component "info-service :8083\n----\nGET /internal/info?lat&lon&lang&limit\nGET /internal/fx?country\n----\nCache: attractions 24 h, rates 1 h\nRetry: 3 attempts, backoff 300 ms x2" as info
+}
+
+cloud "Public APIs (no keys)" {
+    component "Nominatim (OpenStreetMap)\n/search" as nominatim
+    component "Open-Meteo\n/v1/forecast" as openmeteo
+    component "Wikipedia GeoSearch\n/w/api.php" as wikipedia
+    component "Frankfurter\n/v1/latest" as frankfurter
+}
+
+Client --> gateway
+gateway --> city : 1. first
+gateway --> weather : 2. in parallel
+gateway --> info : 2. in parallel
+
+city --> nominatim
+weather --> openmeteo
+info --> wikipedia
+info --> frankfurter
+
+note right of gateway
+  Every call carries X-Request-Id,
+  so one request has the same id
+  in the logs of all four services.
+end note
+
+@enduml

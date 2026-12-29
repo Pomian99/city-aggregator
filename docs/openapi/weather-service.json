@@ -1,0 +1,180 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "City Info Aggregator - weather-service",
+    "description": "Internal service, called only by gateway-service. Current weather and forecast from Open-Meteo.",
+    "version": "0.1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8082",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Weather",
+      "description": "Current weather and 24-hour forecast (Open-Meteo)"
+    }
+  ],
+  "paths": {
+    "/internal/weather": {
+      "get": {
+        "tags": [
+          "Weather"
+        ],
+        "summary": "Get the current weather and the forecast for the next 24 hours",
+        "description": "Forecasts are cached for 10 minutes.",
+        "operationId": "getWeather",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "description": "Latitude",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 90.0,
+              "minimum": -90.0
+            },
+            "example": 50.06
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "description": "Longitude",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 180.0,
+              "minimum": -180.0
+            },
+            "example": 19.94
+          },
+          {
+            "name": "units",
+            "in": "query",
+            "description": "metric: degrees Celsius, imperial: degrees Fahrenheit",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "metric",
+              "pattern": "metric|imperial"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Weather found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is missing or out of range",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Open-Meteo failed, also after retries",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "HourlyTemperature": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "temp": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WeatherResponse": {
+        "type": "object",
+        "properties": {
+          "temp": {
+            "type": "number",
+            "format": "double"
+          },
+          "feelsLike": {
+            "type": "number",
+            "format": "double"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "PARTLY_CLOUDY",
+              "CLOUDY",
+              "FOG",
+              "DRIZZLE",
+              "RAIN",
+              "SNOW",
+              "THUNDERSTORM",
+              "UNKNOWN"
+            ]
+          },
+          "forecastHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourlyTemperature"
+            }
+          }
+        }
+      }
+    }
+  }
+}
